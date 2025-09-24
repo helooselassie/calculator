@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="container mt-5">
+
+  <!-- Title -->
+  <div class="text-center mb-4">
+    <h1 class="fw-bold text-primary">
+      {% if selected_type == "scientific" %}
+        <i class="bi bi-calculator"></i> Scientific Calculator
+      {% else %}
+        <i class="bi bi-calculator-fill"></i> Basic Calculator
+      {% endif %}
+    </h1>
+    <p class="text-muted">Switch between Basic and Scientific mode for different features</p>
+  </div>
+
+  <!-- Calculator Card -->
+  <div class="card shadow-lg p-4">
+    <form method="post" id="calc-form">
+      {% csrf_token %}
+
+      <!-- Calculator type selector -->
+      <div class="mb-3 text-center">
+        <label class="form-label fw-bold">Choose Calculator Type</label>
+        <div class="d-flex justify-content-center gap-4">
+          {{ form.calculator_type }}
+        </div>
+      </div>
+
+      <!-- Calculator images -->
+      <div class="d-flex justify-content-center gap-4 mb-4">
+        <img src="{% static 'images/51Bzf3hb2ML._AC_SL1000_.jpg' %}" 
+             class="img-thumbnail rounded shadow-sm" width="180"
+             {% if selected_type == "basic" %}style="border:3px solid green;"{% endif %}>
+        <img src="{% static 'images/64383c298a7f487f7a05252b-iperot-scientific-calculators.jpg' %}" 
+             class="img-thumbnail rounded shadow-sm" width="180"
+             {% if selected_type == "scientific" %}style="border:3px solid green;"{% endif %}>
+      </div>
+
+      <!-- Expression input -->
+      <div class="input-group mb-3">
+        {{ form.expression }}
+        <button type="button" class="btn btn-outline-danger" onclick="clearInput()">
+          <i class="bi bi-x-circle"></i>
+        </button>
+      </div>
+
+<!-- Calculator Buttons -->
+<div class="row g-2 text-center">
+  {% if selected_type == "basic" or not selected_type %}
+    <!-- Basic keypad -->
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('7')">7</button></div>
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('8')">8</button></div>
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('9')">9</button></div>
+    <div class="col-3"><button type="button" class="btn btn-primary w-100" onclick="insert('/')">÷</button></div>
+
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('4')">4</button></div>
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('5')">5</button></div>
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('6')">6</button></div>
+    <div class="col-3"><button type="button" class="btn btn-primary w-100" onclick="insert('*')">×</button></div>
+
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('1')">1</button></div>
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('2')">2</button></div>
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('3')">3</button></div>
+    <div class="col-3"><button type="button" class="btn btn-primary w-100" onclick="insert('-')">−</button></div>
+
+    <div class="col-6"><button type="button" class="btn btn-light w-100" onclick="insert('0')">0</button></div>
+    <div class="col-3"><button type="button" class="btn btn-light w-100" onclick="insert('.')">.</button></div>
+    <div class="col-3"><button type="button" class="btn btn-primary w-100" onclick="insert('+')">+</button></div>
+
+  {% elif selected_type == "scientific" %}
+    <!-- Scientific keypad -->
+    <div class="col-4"><button type="button" class="btn btn-success w-100" onclick="insert('sin(')">sin</button></div>
+    <div class="col-4"><button type="button" class="btn btn-success w-100" onclick="insert('cos(')">cos</button></div>
+    <div class="col-4"><button type="button" class="btn btn-success w-100" onclick="insert('tan(')">tan</button></div>
+
+    <div class="col-4"><button type="button" class="btn btn-success w-100" onclick="insert('log(')">log</button></div>
+    <div class="col-4"><button type="button" class="btn btn-success w-100" onclick="insert('sqrt(')">√</button></div>
+    <div class="col-4"><button type="button" class="btn btn-success w-100" onclick="insert('^')">^</button></div>
+
+    <div class="col-6"><button type="button" class="btn btn-light w-100" onclick="insert('pi')">π</button></div>
+    <div class="col-6"><button type="button" class="btn btn-light w-100" onclick="insert('e')">e</button></div>
+  {% endif %}
+</div>
+
+      <!-- Submit button -->
+      <div class="text-center">
+        <button type="submit" class="btn btn-lg btn-dark w-100">
+          <i class="bi bi-play-circle"></i> Calculate
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Result box -->
+  <div id="result-box" class="alert text-center mt-4" style="display: none;"></div>
+
+  <!-- History -->
+  <div class="mt-5">
+    <h2 class="fw-bold"><i class="bi bi-clock-history"></i> History</h2>
+    <ul id="history-list" class="list-group mt-3">
+      {% for item in history %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <span class="badge bg-secondary">{{ item.calc_type|default:"basic" }}</span>
+            <strong>{{ item.expression }}</strong>
+          </div>
+          <span>= {{ item.result }}</span>
+        </li>
+      {% empty %}
+        <li class="list-group-item">No history yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+</div>
+
+<!-- Calculator JS -->
+<script>
+    document.querySelectorAll('input[name="calculator_type"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.getElementById('calc-form').submit();
+    });
+  });
+  function insert(value) {
+    const field = document.getElementById("expression-field");
+    field.value += value;
+  }
+  function clearInput() {
+    document.getElementById("expression-field").value = "";
+  }
+
+  // CSRF helper
+  function getCookie(name) {
+    const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return match ? match.pop() : '';
+  }
+
+  // AJAX form handler
+  document.getElementById("calc-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const expr = document.getElementById("expression-field").value;
+    const calcType = document.querySelector('input[name="calculator_type"]:checked')?.value || "basic";
+    if (!expr.trim()) return;
+
+    const csrftoken = getCookie("csrftoken");
+    const resp = await fetch("/api/evaluate/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrftoken
+      },
+      body: JSON.stringify({ expression: expr, calculator_type: calcType })
+    });
+
+    const data = await resp.json();
+    const resultBox = document.getElementById("result-box");
+
+    if (data.ok) {
+      resultBox.textContent = "Result: " + data.result;
+      resultBox.style.display = "block";
+      resultBox.className = "alert alert-success text-center mt-4";
+
+      // Append to history dynamically
+      const historyList = document.getElementById("history-list");
+      const li = document.createElement("li");
+      li.className = "list-group-item d-flex justify-content-between align-items-center";
+      li.innerHTML = `<div><span class="badge bg-secondary">${calcType}</span> <strong>${expr}</strong></div><span>= ${data.result}</span>`;
+      historyList.prepend(li);
+
+    } else {
+      resultBox.textContent = "Error: " + data.error;
+      resultBox.style.display = "block";
+      resultBox.className = "alert alert-danger text-center mt-4";
+    }
+  });
+</script>
+{% endblock %}
